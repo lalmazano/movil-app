@@ -55,7 +55,7 @@ class ClubWidgetProvider : HomeWidgetProvider() {
     }
   }
 
-  /** "💛 467 días juntos" con la fecha de hoy; si algo falla, el texto de la app. */
+  /** "💛 467 días de conocernos" con la fecha de hoy; si algo falla, el texto de la app. */
   private fun textoAniversario(datos: SharedPreferences): String? {
     val respaldo = datos.getString("aniversario", null)
     val fecha = datos.getString("aniversario_fecha", null) ?: return respaldo
@@ -68,8 +68,8 @@ class ClubWidgetProvider : HomeWidgetProvider() {
             diaEpoca(partes[0], partes[1] - 1, partes[2])
     return when {
       dias == 0L -> "¡Hoy empieza todo! 🫘"
-      dias == 1L -> "💛 1 día juntos"
-      dias > 1L -> "💛 $dias días juntos"
+      dias == 1L -> "💛 1 día de conocernos"
+      dias > 1L -> "💛 $dias días de conocernos"
       dias == -1L -> "💛 Falta 1 día"
       else -> "💛 Faltan ${-dias} días"
     }

@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/widgets/club_logo.dart';
 import '../domain/aniversario.dart';
 
-/// Tarjetita con el tiempo que llevamos juntos. Al tocarla alterna entre la
+/// Tarjetita con el tiempo que llevamos de conocernos. Al tocarla alterna entre la
 /// frase completa y el total de días.
 class ContadorAniversario extends StatefulWidget {
   const ContadorAniversario({super.key, required this.desde, this.reloj});

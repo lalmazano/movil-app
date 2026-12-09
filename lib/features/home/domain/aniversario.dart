@@ -1,4 +1,4 @@
-/// Cuánto tiempo llevamos juntos, en años, meses y días de calendario.
+/// Cuánto tiempo llevamos de conocernos, en años, meses y días de calendario.
 class TiempoJuntos {
   const TiempoJuntos({
     required this.anios,
@@ -76,7 +76,7 @@ String _plural(int n, String singular, String plural) =>
 
 String _dias(int n) => _plural(n, 'día', 'días');
 
-/// Frase completa: "Llevamos 1 año, 3 meses y 12 días juntos 🫘".
+/// Frase completa: "Llevamos 1 año, 3 meses y 12 días de conocernos 🫘".
 String textoAniversario(DateTime desde, DateTime hoy) {
   final t = tiempoJuntos(desde, hoy);
   if (t.totalDias == 0) return '¡Hoy empieza todo! 🫘';
@@ -89,15 +89,15 @@ String textoAniversario(DateTime desde, DateTime hoy) {
   final juntas = partes.length == 1
       ? partes.single
       : '${partes.sublist(0, partes.length - 1).join(', ')} y ${partes.last}';
-  return 'Llevamos $juntas juntos 🫘';
+  return 'Llevamos $juntas de conocernos 🫘';
 }
 
-/// Frase corta: "457 días juntos 🫘".
+/// Frase corta: "457 días de conocernos 🫘".
 String textoDiasJuntos(DateTime desde, DateTime hoy) {
   final total = tiempoJuntos(desde, hoy).totalDias;
   if (total == 0) return '¡Hoy empieza todo! 🫘';
   if (total < 0) return _textoFalta(-total);
-  return '${_dias(total)} juntos 🫘';
+  return '${_dias(total)} de conocernos 🫘';
 }
 
 String _textoFalta(int dias) =>

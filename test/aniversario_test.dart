@@ -75,19 +75,19 @@ void main() {
     test('plural, singular y partes en cero', () {
       expect(
         textoAniversario(DateTime(2023, 2, 14), DateTime(2024, 5, 26)),
-        'Llevamos 1 año, 3 meses y 12 días juntos 🫘',
+        'Llevamos 1 año, 3 meses y 12 días de conocernos 🫘',
       );
       expect(
         textoAniversario(DateTime(2022, 1, 1), DateTime(2024, 1, 2)),
-        'Llevamos 2 años y 1 día juntos 🫘',
+        'Llevamos 2 años y 1 día de conocernos 🫘',
       );
       expect(
         textoAniversario(DateTime(2024, 1, 15), DateTime(2024, 2, 15)),
-        'Llevamos 1 mes juntos 🫘',
+        'Llevamos 1 mes de conocernos 🫘',
       );
       expect(
         textoAniversario(DateTime(2024, 1, 15), DateTime(2024, 1, 16)),
-        'Llevamos 1 día juntos 🫘',
+        'Llevamos 1 día de conocernos 🫘',
       );
     });
 
@@ -102,11 +102,11 @@ void main() {
     test('total de días', () {
       expect(
         textoDiasJuntos(DateTime(2023, 2, 14), DateTime(2024, 5, 26)),
-        '467 días juntos 🫘',
+        '467 días de conocernos 🫘',
       );
       expect(
         textoDiasJuntos(DateTime(2024, 1, 1), DateTime(2024, 1, 2)),
-        '1 día juntos 🫘',
+        '1 día de conocernos 🫘',
       );
     });
   });
@@ -133,7 +133,10 @@ void main() {
       );
       expect(datos[ClavesWidget.pelicula], '🎬 Próxima película: Enredados');
       expect(datos[ClavesWidget.plan], '🧺 Próximo plan: ¡Nada pendiente!');
-      expect(datos[ClavesWidget.aniversario], 'Llevamos 10 días juntos 🫘');
+      expect(
+        datos[ClavesWidget.aniversario],
+        'Llevamos 10 días de conocernos 🫘',
+      );
       expect(datos[ClavesWidget.aniversarioFecha], '2024-01-01');
 
       final ocultas = datosWidget(
@@ -178,7 +181,7 @@ void main() {
       await tester.pump();
       expect(
         find.text(
-          'Llevamos 1 año, 3 meses y 12 días juntos \uFFFC',
+          'Llevamos 1 año, 3 meses y 12 días de conocernos \uFFFC',
           findRichText: true,
         ),
         findsOneWidget,
@@ -188,7 +191,7 @@ void main() {
       await tester.tap(find.byKey(const Key('contador-aniversario')));
       await tester.pump();
       expect(
-        find.text('467 días juntos \uFFFC', findRichText: true),
+        find.text('467 días de conocernos \uFFFC', findRichText: true),
         findsOneWidget,
       );
 
