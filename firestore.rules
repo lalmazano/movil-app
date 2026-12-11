@@ -153,11 +153,20 @@ service cloud.firestore {
         && request.resource.data.titulo.size() > 0
         && request.resource.data.titulo.size() <= 120
         && request.resource.data.abrirEn is timestamp;
-      // Al abrirla solo se marca abiertaEn (no se cambia nada más).
-      allow update: if esMiembro() && activa('cartas')
-        && request.resource.data.diff(resource.data).affectedKeys()
+      // Al abrirla solo se marca abiertaEn (no se cambia nada más). Quien la
+      // escribió puede editar título y fecha mientras nadie la haya abierto.
+      allow update: if esMiembro() && activa('cartas') && (
+        (request.resource.data.diff(resource.data).affectedKeys()
              .hasOnly(['abiertaEn', 'abiertaPor'])
-        && request.time >= resource.data.abrirEn;
+          && request.time >= resource.data.abrirEn)
+        || (resource.data.de.uid == request.auth.uid
+          && !('abiertaEn' in resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['titulo', 'abrirEn', 'editadaEn'])
+          && request.resource.data.titulo is string
+          && request.resource.data.titulo.size() > 0
+          && request.resource.data.titulo.size() <= 120
+          && request.resource.data.abrirEn is timestamp));
       allow delete: if esMiembro() && resource.data.de.uid == request.auth.uid;
 
       match /contenido/{doc} {
@@ -168,7 +177,12 @@ service cloud.firestore {
           && getAfter(/databases/$(database)/documents/clubs/$(clubId)/cartas/$(cartaId)).data.de.uid == request.auth.uid
           && request.resource.data.texto is string
           && request.resource.data.texto.size() <= 5000;
-        allow update: if false;
+        // Editar el texto: solo quien la escribió y mientras nadie la abra.
+        allow update: if esMiembro() && activa('cartas')
+          && carta().de.uid == request.auth.uid
+          && !('abiertaEn' in carta())
+          && request.resource.data.texto is string
+          && request.resource.data.texto.size() <= 5000;
         allow delete: if esMiembro() && carta().de.uid == request.auth.uid;
       }
     }

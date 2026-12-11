@@ -40,6 +40,9 @@ class Carta {
 
   bool esDe(String? uid) => uid != null && de.uid == uid;
 
+  /// Se puede editar si es mía y la otra persona aún no la abre.
+  bool editablePor(String? uid) => esDe(uid) && !abierta;
+
   /// Convierte el mapa de Firestore (con las fechas ya como [DateTime]).
   static Carta? fromMap(String id, Map<String, Object?> map) {
     final de = Autor.fromMap(map['de']);
@@ -121,6 +124,16 @@ abstract interface class CartasRepository {
     Cancion? cancion,
   });
 
+  /// Cambia título, texto, fecha y canción de una carta propia que la otra
+  /// persona todavía no abre. Lanza [CartaError] si no se puede.
+  Future<void> editar(
+    Carta carta, {
+    required String titulo,
+    required String texto,
+    required DateTime abrirEn,
+    Cancion? cancion,
+  });
+
   /// Lee el texto y la canción. Lanza [CartaError] si todavía está cerrada.
   Future<ContenidoCarta> leerContenido(Carta carta);
 
@@ -161,6 +174,16 @@ String validarCarta({
     throw const CartaError('La fecha para abrirla debe ser en el futuro');
   }
   return limpio;
+}
+
+/// Revisa que una carta se pueda editar (propia y sin abrir).
+void validarEdicion(Carta carta, String? uid) {
+  if (!carta.esDe(uid)) {
+    throw const CartaError('Solo quien escribió la carta puede editarla');
+  }
+  if (carta.abierta) {
+    throw const CartaError('Esta carta ya se abrió; ya no se puede editar');
+  }
 }
 
 /// Mensaje cuando alguien intenta abrir una carta antes de tiempo.

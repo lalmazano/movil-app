@@ -99,6 +99,71 @@ void main() {
     });
   });
 
+  group('Editar', () {
+    test('Solo quien la escribió y mientras nadie la abra', () async {
+      final r = crearRepo(DateTime(2027, 2, 1, 10));
+      await r.repo.crear(
+        titulo: 'Borrador',
+        texto: 'Te quiero',
+        abrirEn: DateTime(2027, 2, 14),
+      );
+      var carta = (await r.repo.watch().first).single;
+      expect(carta.editablePor(luis.uid), isTrue);
+      expect(carta.editablePor(ana.uid), isFalse);
+
+      await r.repo.editar(
+        carta,
+        titulo: 'Feliz San Valentín',
+        texto: 'Te quiero muchísimo',
+        abrirEn: DateTime(2027, 2, 15),
+      );
+      carta = (await r.repo.watch().first).single;
+      expect(carta.titulo, 'Feliz San Valentín');
+      expect(carta.abrirEn, DateTime(2027, 2, 15));
+      expect(carta.de.uid, luis.uid);
+      expect(await r.repo.leer(carta), 'Te quiero muchísimo');
+
+      // La fecha nueva también tiene que ser futura.
+      expect(
+        () => r.repo.editar(
+          carta,
+          titulo: 'X',
+          texto: 'x',
+          abrirEn: DateTime(2027, 1, 1),
+        ),
+        throwsA(isA<CartaError>()),
+      );
+
+      // La otra persona no puede editarla.
+      r.como(ana);
+      expect(
+        () => r.repo.editar(
+          carta,
+          titulo: 'Mía',
+          texto: 'x',
+          abrirEn: DateTime(2027, 3),
+        ),
+        throwsA(isA<CartaError>()),
+      );
+
+      // Una vez abierta, ya no se edita.
+      r.hora(DateTime(2027, 2, 15, 1));
+      await r.repo.marcarAbierta(carta);
+      r.como(luis);
+      carta = (await r.repo.watch().first).single;
+      expect(carta.editablePor(luis.uid), isFalse);
+      expect(
+        () => r.repo.editar(
+          carta,
+          titulo: 'Tarde',
+          texto: 'x',
+          abrirEn: DateTime(2027, 3),
+        ),
+        throwsA(isA<CartaError>()),
+      );
+    });
+  });
+
   group('Pantallas', () {
     testWidgets('Como la otra persona: cerrada antes y abierta después', (
       tester,
@@ -181,6 +246,30 @@ void main() {
       expect(find.text('Para mañana'), findsOneWidget);
       expect(find.text('Escrita por ti'), findsOneWidget);
 
+      // Editarla desde el menú: el formulario viene lleno.
+      await tester.tap(find.byTooltip('Opciones'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Editar'));
+      await tester.pumpAndSettle();
+      expect(find.text('Editar carta'), findsOneWidget);
+      expect(find.text('Hola, frijolito'), findsOneWidget);
+      expect(find.text('02/05/2027'), findsOneWidget);
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Título'),
+        'Para mañana ✨',
+      );
+      await tester.tap(find.text('Guardar cambios'));
+      await tester.pumpAndSettle();
+      expect(find.text('Para mañana ✨'), findsOneWidget);
+      expect(find.text('Carta actualizada ✉️'), findsOneWidget);
+      expect(
+        await r.repo.leer((await r.repo.watch().first).single),
+        'Hola, frijolito',
+      );
+      ScaffoldMessenger.of(tester.element(find.byType(CartasPage)))
+          .removeCurrentSnackBar();
+      await tester.pumpAndSettle();
+
       // Borrar la propia carta desde el menú.
       await tester.tap(find.byTooltip('Opciones'));
       await tester.pumpAndSettle();
@@ -188,7 +277,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Borrar'));
       await tester.pumpAndSettle();
-      expect(find.text('Para mañana'), findsNothing);
+      expect(find.text('Para mañana ✨'), findsNothing);
     });
 
     testWidgets('La tarjeta del inicio respeta la bandera', (tester) async {

@@ -96,6 +96,31 @@ class _CartasPageState extends State<CartasPage> {
     );
   }
 
+  Future<void> _editar(Carta carta) async {
+    final ContenidoCarta contenido;
+    try {
+      contenido = await _repo.leerContenido(carta);
+    } catch (e) {
+      if (mounted) {
+        _avisar(context, e is CartaError ? e.mensaje : 'No se pudo abrir: $e');
+      }
+      return;
+    }
+    if (!mounted) return;
+    final guardada = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => EscribirCartaPage(
+          cartas: _repo,
+          carta: carta,
+          contenido: contenido,
+        ),
+      ),
+    );
+    if (guardada == true && mounted) {
+      _avisar(context, 'Carta actualizada ✉️');
+    }
+  }
+
   Future<void> _borrar(Carta carta) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -169,6 +194,9 @@ class _CartasPageState extends State<CartasPage> {
                     ahora: _repo.ahora(),
                     mia: carta.esDe(_repo.uidActual),
                     onTap: () => _abrir(carta),
+                    onEditar: carta.editablePor(_repo.uidActual)
+                        ? () => _editar(carta)
+                        : null,
                     onBorrar: () => _borrar(carta),
                   ),
               ],
@@ -189,6 +217,7 @@ class _Sobre extends StatelessWidget {
     required this.mia,
     required this.onTap,
     required this.onBorrar,
+    this.onEditar,
   });
 
   final Carta carta;
@@ -196,6 +225,9 @@ class _Sobre extends StatelessWidget {
   final bool mia;
   final VoidCallback onTap;
   final VoidCallback onBorrar;
+
+  /// null si ya no se puede editar (no es mía o ya la abrieron).
+  final VoidCallback? onEditar;
 
   @override
   Widget build(BuildContext context) {
@@ -253,9 +285,18 @@ class _Sobre extends StatelessWidget {
         trailing: mia
             ? PopupMenuButton<String>(
                 tooltip: 'Opciones',
-                onSelected: (_) => onBorrar(),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(
+                onSelected: (v) =>
+                    v == 'editar' ? onEditar?.call() : onBorrar(),
+                itemBuilder: (_) => [
+                  if (onEditar != null)
+                    const PopupMenuItem(
+                      value: 'editar',
+                      child: ListTile(
+                        leading: Icon(Icons.edit_outlined),
+                        title: Text('Editar'),
+                      ),
+                    ),
+                  const PopupMenuItem(
                     value: 'borrar',
                     child: ListTile(
                       leading: Icon(Icons.delete_outline),
@@ -496,9 +537,20 @@ class _CancionDeLaCarta extends StatelessWidget {
 
 /// Formulario para escribir una carta. Devuelve `true` al guardarla.
 class EscribirCartaPage extends StatefulWidget {
-  const EscribirCartaPage({super.key, required this.cartas});
+  const EscribirCartaPage({
+    super.key,
+    required this.cartas,
+    this.carta,
+    this.contenido,
+  });
 
   final CartasRepository cartas;
+
+  /// Si viene, se edita esta carta (con su [contenido]) en vez de crear una.
+  final Carta? carta;
+  final ContenidoCarta? contenido;
+
+  bool get editando => carta != null;
 
   @override
   State<EscribirCartaPage> createState() => _EscribirCartaPageState();
@@ -506,19 +558,21 @@ class EscribirCartaPage extends StatefulWidget {
 
 class _EscribirCartaPageState extends State<EscribirCartaPage> {
   final _form = GlobalKey<FormState>();
-  final _titulo = TextEditingController();
-  final _texto = TextEditingController();
+  late final _titulo = TextEditingController(text: widget.carta?.titulo);
+  late final _texto = TextEditingController(text: widget.contenido?.texto);
 
-  /// Por defecto: mañana a la medianoche.
-  late DateTime _abrirEn = () {
-    final hoy = widget.cartas.ahora();
-    return DateTime(hoy.year, hoy.month, hoy.day + 1);
-  }();
+  /// Al escribir: mañana a la medianoche. Al editar: la fecha que tenía.
+  late DateTime _abrirEn =
+      widget.carta?.abrirEn ??
+      () {
+        final hoy = widget.cartas.ahora();
+        return DateTime(hoy.year, hoy.month, hoy.day + 1);
+      }();
 
   var _guardando = false;
 
   /// Canción opcional para acompañar la carta.
-  Cancion? _cancion;
+  late Cancion? _cancion = widget.contenido?.cancion;
 
   /// Se guarda al inicio para detener la muestra al salir.
   final _reproductor = Reproductor.instancia;
@@ -593,12 +647,24 @@ class _EscribirCartaPageState extends State<EscribirCartaPage> {
     }
     setState(() => _guardando = true);
     try {
-      await widget.cartas.crear(
-        titulo: _titulo.text,
-        texto: _texto.text,
-        abrirEn: _abrirEn,
-        cancion: ConfigClubScope.of(context).cartasMusica ? _cancion : null,
-      );
+      final musica = ConfigClubScope.of(context).cartasMusica;
+      if (widget.carta case final carta?) {
+        await widget.cartas.editar(
+          carta,
+          titulo: _titulo.text,
+          texto: _texto.text,
+          abrirEn: _abrirEn,
+          // Con la música apagada se conserva la canción que ya tenía.
+          cancion: musica ? _cancion : widget.contenido?.cancion,
+        );
+      } else {
+        await widget.cartas.crear(
+          titulo: _titulo.text,
+          texto: _texto.text,
+          abrirEn: _abrirEn,
+          cancion: musica ? _cancion : null,
+        );
+      }
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
@@ -621,7 +687,10 @@ class _EscribirCartaPageState extends State<EscribirCartaPage> {
     final cancion = _cancion;
     return Scaffold(
       appBar: AppBar(
-        title: const TituloSeccion(Secciones.cartas, 'Escribir carta'),
+        title: TituloSeccion(
+          Secciones.cartas,
+          widget.editando ? 'Editar carta' : 'Escribir carta',
+        ),
       ),
       body: Form(
         key: _form,
@@ -721,7 +790,9 @@ class _EscribirCartaPageState extends State<EscribirCartaPage> {
             FilledButton.icon(
               onPressed: _guardando ? null : _guardar,
               icon: const Icon(Icons.mail),
-              label: const Text('Guardar carta'),
+              label: Text(
+                widget.editando ? 'Guardar cambios' : 'Guardar carta',
+              ),
             ),
           ],
         ),

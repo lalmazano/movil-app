@@ -92,6 +92,35 @@ class FirestoreCartasRepository implements CartasRepository {
   }
 
   @override
+  Future<void> editar(
+    Carta carta, {
+    required String titulo,
+    required String texto,
+    required DateTime abrirEn,
+    Cancion? cancion,
+  }) async {
+    validarEdicion(carta, uidActual);
+    final limpio = validarCarta(
+      titulo: titulo,
+      texto: texto,
+      abrirEn: abrirEn,
+      ahora: ahora(),
+    );
+    final ref = _col.doc(carta.id);
+    await (db.batch()
+          ..update(ref, {
+            'titulo': limpio,
+            'abrirEn': Timestamp.fromDate(abrirEn),
+            'editadaEn': FieldValue.serverTimestamp(),
+          })
+          ..set(
+            _texto(carta.id),
+            ContenidoCarta(texto: texto, cancion: cancion).toMap(),
+          ))
+        .commit();
+  }
+
+  @override
   Future<ContenidoCarta> leerContenido(Carta carta) async {
     final mia = carta.esDe(uidActual);
     if (!mia && carta.bloqueadaEn(ahora())) throw cartaCerrada(carta);

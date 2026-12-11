@@ -71,6 +71,33 @@ class MemoriaCartasRepository implements CartasRepository {
   }
 
   @override
+  Future<void> editar(
+    Carta carta, {
+    required String titulo,
+    required String texto,
+    required DateTime abrirEn,
+    Cancion? cancion,
+  }) async {
+    final actual = _buscar(carta.id);
+    validarEdicion(actual, uidActual);
+    final limpio = validarCarta(
+      titulo: titulo,
+      texto: texto,
+      abrirEn: abrirEn,
+      ahora: reloj(),
+    );
+    _cartas[_cartas.indexOf(actual)] = Carta(
+      id: actual.id,
+      de: actual.de,
+      titulo: limpio,
+      abrirEn: abrirEn,
+      creadaEn: actual.creadaEn,
+    );
+    _contenidos[actual.id] = ContenidoCarta(texto: texto, cancion: cancion);
+    _cambios.add(null);
+  }
+
+  @override
   Future<ContenidoCarta> leerContenido(Carta carta) async {
     final actual = _buscar(carta.id);
     if (!actual.esDe(uidActual) && actual.bloqueadaEn(reloj())) {
